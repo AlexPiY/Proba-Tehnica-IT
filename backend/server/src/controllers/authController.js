@@ -8,7 +8,7 @@ const register = async (req, res) => {
 	const { name, phone, email, password, confirmPassword } = req.body;
 
 	if (!name || !email || !password) {
-		return res.status(400).json({ message: "Numele, email-ul și parola sunt obligatorii" });
+		return res.status(400).json({ message: "Numele, email-ul si parola sunt obligatorii" });
 	}
 	if (!EMAIL_REGEX.test(email)) {
 		return res.status(400).json({ message: "Email invalid" });
@@ -17,7 +17,7 @@ const register = async (req, res) => {
 		return res.status(400).json({ message: "Numar de telefon invalid." });
 	}
 	if (password.length < 6) {
-		return res.status(400).json({ message: "Parola trebuie să aibă minim 6 caractere" });
+		return res.status(400).json({ message: "Parola trebuie sa aiba minim 6 caractere" });
 	}
 	if (confirmPassword !== undefined && password !== confirmPassword) {
 		return res.status(400).json({ message: "Parolele nu coincid" });
@@ -37,4 +37,27 @@ const register = async (req, res) => {
 	});
 };
 
-module.exports = { register };
+
+const create_token = (user) =>
+	jwt.sign({ id: user._id, role: user.role }, process.env.JWT_SECRET, { expiresIn: "7d" });
+
+const login = async (req, res) => {
+		const { email, password } = req.body;
+	
+		if (!email || !password) {
+			return res.status(400).json({ message: "Emailul si parola sunt obligatorii!" });
+		}
+	
+	const user = await User.findOne({ email: email.toLowerCase() }).select("+password");
+	
+	if (!user || user.password !== password) {
+		return res.status(401).json({ message: "Email sau parola gresita!" });
+	}
+	
+	res.json({
+		token: create_token(user),
+		user: { id: user._id, email: user.email, phone: user.phone, name: user.name, role: user.role },
+	});
+};
+	
+module.exports = { register , login };
