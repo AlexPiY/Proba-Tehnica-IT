@@ -26,10 +26,11 @@ const VlogSchema = new mongoose.Schema(
 			required: true
 		},
 		likes: [{ type: mongoose.SchemaTypes.ObjectId, ref: "User" }],
-		likecount: {
+		likeCount: {
 			type: Number,
-			default: 0
+			default: 0,
 		},
+		tags: [{ type: String, trim: true, lowercase: true }],
 	},
 	{ timestamps: true }
 );

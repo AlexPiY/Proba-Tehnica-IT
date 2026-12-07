@@ -13,7 +13,7 @@ const register = async (req, res) => {
 	if (!EMAIL_REGEX.test(email)) {
 		return res.status(400).json({ message: "Email invalid" });
 	}
-	if (!PHONE_REGEX.test(phone)) {
+	if (phone && !PHONE_REGEX.test(phone)) {
 		return res.status(400).json({ message: "Numar de telefon invalid." });
 	}
 	if (password.length < 6) {

@@ -1,14 +1,17 @@
 const Vlog = require("../models/Vlog");
 
-// get /api/vlogs - toate vlogurile, cele mai noi primele
+// get /api/vlogs
 const getVlogs = async (req, res) => {
-	const vlogs = await Vlog.find()
-		.sort({ createdAt: -1 })
-		.populate("creator", "name");
-	res.json(vlogs);
+  const tags = parseTags(req.query.tags);
+  const filter = tags.length ? { tags: { $in: tags } } : {};
+
+  const vlogs = await Vlog.find(filter)
+    .sort({ createdAt: -1 })
+    .populate("creator", "name");
+  res.json(vlogs);
 };
 
-// get /api/vlogs/:id - vizioneaza un vlog, creste numarul de likeuri
+// get /api/vlogs/:id
 const getVlog = async (req, res) => {
 	const vlog = await Vlog.findByIdAndUpdate(
 		req.params.id,
@@ -22,19 +25,22 @@ const getVlog = async (req, res) => {
 	res.json(vlog);
 };
 
-// post /api/vlogs - vlog nou
+// post /api/vlogs
 const postVlog = async (req, res) => {
-	const { title, description } = req.body;
+	const { title, description, tags, imageUrl, videoUrl } = req.body;
 
 	if (!title || !description) {
 		return res.status(400).json({ message: "Titlul si descrierea sunt obligatorii!" });
 	}
 
 	const vlog = await Vlog.create({
-		title,
-		description,
-		creator: req.user._id,   // din token, NU din req.body
-	})
+  title,
+  description,
+  tags: parseTags(tags),
+  imageUrl,
+  videoUrl,
+  creator: req.user._id,
+	});
 
 	res.status(201).json(vlog);
 };
@@ -53,6 +59,9 @@ const updateVlog = async (req, res) => {
   const { title, description } = req.body;
   if (title !== undefined) vlog.title = title;
   if (description !== undefined) vlog.description = description;
+	if (req.body.tags !== undefined) vlog.tags = parseTags(req.body.tags);
+  if (req.body.imageUrl !== undefined) vlog.imageUrl = req.body.imageUrl;
+  if (req.body.videoUrl !== undefined) vlog.videoUrl = req.body.videoUrl;
 
   await vlog.save();
   res.json(vlog);
@@ -76,7 +85,7 @@ const toggleLike = async (req, res) => {
   const vlogId = req.params.id;
   const userId = req.user._id;
 
-  
+
   const liked = await Vlog.findOneAndUpdate(
     { _id: vlogId, likes: { $ne: userId } },
     { $push: { likes: userId }, $inc: { likeCount: 1 } },
@@ -106,4 +115,17 @@ const getTopVlogs = async (req, res) => {
   res.json(top);
 };
 
-module.exports = { getVlogs, getVlog, postVlog, updateVlog, deleteVlog, toggleLike, getTopVlogs };
+const parseTags = (input) => {
+  if (!input) return [];
+  const list = Array.isArray(input) ? input : String(input).split(",");
+  return [...new Set(list.map((t) => String(t).trim().toLowerCase()).filter(Boolean))];
+};
+
+const getTags = async (req, res) => {
+  const all = await Vlog.distinct("tags");
+  const search = String(req.query.search || "").trim().toLowerCase();
+  const tags = search ? all.filter((t) => t.includes(search)) : all;
+  res.json(tags.sort());
+};
+
+module.exports = { getVlogs, getVlog, postVlog, updateVlog, deleteVlog, toggleLike, getTopVlogs, parseTags, getTags };
